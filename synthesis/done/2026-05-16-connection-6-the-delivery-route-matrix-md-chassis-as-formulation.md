@@ -17,3 +17,15 @@ overlap_tag: EXTENSION
    - *Suggested Action:* Add a "Catalase capacity principle" subsection to `delivery-route-matrix.md` §"Chassis-as-formulation" that explicitly states: "For any uricase delivery format, H₂O₂ safety is determined by total catalase capacity at the site of generation, not by residue-level proximity. The specific mechanism (peroxisomal co-localization, co-formulation, fusion protein, bulk-phase scavenging) is an implementation detail. Evaluate new formats against this criterion before committing to reaction-diffusion modeling." Cross-reference comp-035 as the quantitative anchor.
 
 > **Pass 3 review — Confirmed, prioritize.** `[OVERLAP: EXTENSION]` This is a correct cross-chassis engineering rule. `engineered-koji-protocol.md` and `delivery-route-matrix.md` frame whole-cell oral koji as solving uricase H₂O₂ housekeeping via endogenous catalase, while comp-035 shows that intra-articular Pickering/fusion/free-catalase architectures all stay GREEN because total catalase capacity dominates and FRET-scale proximity is not the safety mechanism. Codifying “catalase capacity, not residue-level proximity” as a route-agnostic uricase safety principle is a practical design decision, not just a synthesis flourish.
+
+---
+
+**WALKED 2026-05-19 — Closed (Catalase capacity principle named as platform discipline in delivery-route-matrix.md §"Chassis-as-formulation").**
+
+Actioned:
+- ✓ Added new "Catalase capacity principle — route-agnostic H₂O₂ safety design rule" subsection to `delivery-route-matrix.md` §"Chassis-as-formulation". Names the principle explicitly: H₂O₂ safety is determined by total catalase capacity at the site of H₂O₂ generation, not by residue-level proximity. The specific mechanism (peroxisomal co-localization, co-formulation, fusion protein, bulk-phase scavenging from dispersed droplets) is an implementation detail.
+- ✓ Documents the four delivery-route applications: rectal suppository (co-loaded catalase or live-organism intrinsic), inhaled/pulmonary (does NOT rescue — alveolar tissue catalase capacity insufficient), transdermal (capacity-profile-driven), future fusion-protein formats (uricase-catalase chimera guarantees proportional stoichiometry).
+- ✓ Net implication: evaluate new uricase delivery formats by computing local catalase capacity vs local H₂O₂ flux ratio BEFORE committing to format engineering. Catalase preparation quality + in vivo stability + proportional dosing are first-order variables; geometric arrangement is secondary.
+- ✓ Cross-references: comp-035 (quantitative anchor), chassis-pending-interventions.md §6 (IA uricase implementation), engineered-koji-protocol.md (oral chassis intrinsic catalase capacity), gout-kill-chain-delivery-routes.md (route map).
+
+**Same architectural-surfacing pattern** as the closed-loop pharmacogenomics pipeline naming (B3, etc/open-source-platform.md), Platform Principle 9 substrate engineering (J3.3), and the chokepoint coverage completeness audit (I2, nlrp3-exploit-map.md). Four named platform-architecture surfacings in this walkthrough alone — the platform keeps surfacing existing-but-unnamed architecture during the per-cluster walk.

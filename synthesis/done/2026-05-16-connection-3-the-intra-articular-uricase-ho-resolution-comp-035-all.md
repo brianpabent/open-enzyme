@@ -25,3 +25,15 @@ overlap_tag: EXTENSION
    - *Suggested Action:* Propagate the architectural reframe (Damköhler numbers + bulk-phase dominance) into `gout-kill-chain-delivery-routes.md` IA uricase row and `delivery-route-matrix.md` §"Open exploration questions" #1 (IA uricase + catalase). Update the IA uricase entry in `chassis-pending-interventions.md` §6 to reflect that chassis selection should be driven by production economics + regulatory pathway + in vivo retention + immunogenicity, NOT by advertised proximity claims. The cheapest wet-lab next step is Amplex Red microelectrode H₂O₂ measurement in synovial-fluid mimic with dispersed architecture + 0.5 mM urate substrate (~$2–5K per architecture) — this directly measures the predicted bulk-phase steady-state [H₂O₂] and resolves the absolute-magnitude uncertainty.
 
 > **Pass 3 review — Confirmed, prioritize.** `[OVERLAP: EXTENSION]` The architectural reframe is exactly what comp-035 says: Pickering Da_shell is ~4.55e-03 with escape fraction ~0.998, so FRET-confirmed <10 nm proximity is not the H₂O₂ safety mechanism; bulk catalase capacity dominates, and catalase kcat/Km is the top sensitivity driver for Pickering and fusion (r = −0.972 and −0.954 in the summary). This should change route-selection behavior: compare architectures by catalase preparation quality, stoichiometry, retention, immunogenicity, regulatory path, and manufacturing economics, not by advertised proximity claims. The suggested Amplex Red synovial-mimic handoff matches the comp-035 wet-lab recommendation.
+
+---
+
+**WALKED 2026-05-19 — Closed (Damköhler reframe was already propagated by the 2026-05-16 sweep; verified via grep across all three target pages).**
+
+The daemon Pass 2's claim that "the architectural reframe... has not propagated to gout-kill-chain-delivery-routes.md or delivery-route-matrix.md" was based on a stale file state. 2026-05-19 walkthrough verification:
+
+- ✓ `chassis-pending-interventions.md` §6 (line 194): full reframe present — Da_shell ~5×10⁻³, bulk-phase catalase dominance, FRET-proximity ≠ safety mechanism, Schiavon class precedent, updated chassis-selection criteria (production economics + regulatory + retention + immunogenicity, NOT proximity claims), Amplex Red wet-lab handoff documented.
+- ✓ `gout-kill-chain-delivery-routes.md` (line 173): "H₂O₂ safety gate resolved by comp-035 2026-05-16: GREEN across all three architectures... Catalase (kcat/Km) is the dominant safety-margin driver; FRET-proximity claims are NOT the safety mechanism — bulk-phase catalase scavenging dominates."
+- ✓ `delivery-route-matrix.md` §"Open exploration questions" #1 (line 208): same reframe text.
+
+**The cross-chassis architectural principle that *was* missing got promoted to its own named platform discipline** via F3 (closed in companion item connection-6): "Catalase capacity principle" subsection added to `delivery-route-matrix.md` §"Chassis-as-formulation". That's the architecturally-load-bearing addition this cluster surfaced; the per-page reframe was already in.
