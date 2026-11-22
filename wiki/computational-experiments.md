@@ -22,6 +22,18 @@ Tracking index for computational analyses in the Open Enzyme platform. Distinct 
 
 ## Analyses
 
+### comp-051 — *A. flavus* UOX ProteinMPNN Candidate Ranking (2026-11-22)
+
+**Question:** Among homotetramer-symmetric variants sampled by pinned full-backbone `ProteinMPNN` (`v_48_020`) on normalized `1R56` *A. flavus* UOX (`Q00511`) across three primary `18.0 Å` active-site constraint tiers (`T1..T3`) plus one non-nominating `14.0 Å` sensitivity arm (`T4`), which candidates minimize paired-order designed-position negative log-likelihood (`NLL`) while satisfying protected-position, chain-symmetry, cysteine-exclusion, *cis*-proline, structural-`Na+`, stripped-*N*-acetyl/`295|296`-splice, mutation-burden, and diversity constraints?
+
+**Verdict:** **`CANDIDATE_RANKING_COMPLETED` · `CANDIDATE_PANEL_NOMINATED`; biological verdict `NOT_EVALUATED`.** Nominates `9` cross-tier unique, sequence-diversified `301-aa` **unvalidated computational hypotheses** (`3` per primary tier `T1..T3`; `35–53` mutations, `82.4%–88.4%` mature identity, pairwise Hamming `11–40`, each beating WT in `10/10` paired tied decoding orders with `ΔNLL = -0.5238` to `-0.4205`; `9/9` validator checks and all 4 shuffled negative controls `PASSED`; tied-vs-untied Spearman `ρ = 0.982–0.993`). `max_mutations = 30` rejects `48/48` (`0/48` eligible) in all tiers, and non-nominating `T4` (`14.0 Å`) samples `62–85` mutations (`0/48` `<= 60`). Single-model NLL on a pre-`2021-08-02` `pdb_2021aug02`-eligible backbone (`1R56`) without orthogonal `AlphaFold2`/`ESMFold`/`ΔΔG` filtering; does not establish stability, folding, assembly, activity, peroxide safety, or protease resistance.
+
+**Informs:** [protein-engineering-strategy.md](./protein-engineering-strategy.md) · [uricase-variant-selection.md](./uricase-variant-selection.md) · [validation §1.33](./validation-experiments.md#133-physiological-uox-topology--oxygen--peroxide-factorial)
+
+**Detail:** [interpretive](./uox-proteinmpnn-candidate-ranking-computational.md) · [experiment folder](./etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/)
+
+---
+
 ### comp-050 — Luminal UOX Conditional Capacity + Measurement Identifiability (2026-07-28)
 
 **Question:** Which UOX capacity statements are conditionally valid, and which measurement combinations can structurally identify local UOX removal, close the local urate ledger, or attribute removal to systemic-origin urate?

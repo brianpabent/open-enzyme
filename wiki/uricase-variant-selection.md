@@ -52,6 +52,8 @@ Retain *A. flavus* and *C. utilis* as well-documented initial comparators. Add t
 
 [comp-010](./etc/experiments/comp-010-cassette-compatibility/) and [comp-011](./etc/experiments/comp-011-c-utilis-uricase-cassette-compatibility/) are invalidated, non-runnable tombstones. Their codon, cysteine-risk, processing, secretion-burden, and overall-risk conclusions do not survive. Wild-type Q00511, wild-type P78609, and any patent-mutation proxy remain distinct sequence objects that require exact CDS definition and matched expression, localization, assembly, activity, and safety measurements.
 
+[COMP-051](./uox-proteinmpnn-candidate-ranking-computational.md) nominates `9` multi-mutation *A. flavus* `Q00511` `ProteinMPNN` sequence hypotheses (`35–53` mutations, `82.4%–88.4%` mature identity) as optional comparators alongside wild-type `Q00511`; they remain unvalidated computational hypotheses subject to Gates 1–5 and do not alter parent-enzyme or topology rankings.
+
 ## Decision table
 
 | Result | Action |

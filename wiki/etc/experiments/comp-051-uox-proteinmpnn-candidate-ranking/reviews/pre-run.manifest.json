@@ -1,0 +1,75 @@
+{
+  "schema_version": 2,
+  "phase": "pre",
+  "comp_dir": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking",
+  "files": [
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/.gitignore",
+      "kind": "design",
+      "bytes": 20,
+      "sha256": "07fd83c19979ddac2b806585345f408af41eb995007f21597d26c2d661d5702b"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/README.md",
+      "kind": "design",
+      "bytes": 20890,
+      "sha256": "f9d566460ff30cf5c0249ec1f73e41e45ef068ba1352b31bc5fa4ae3ff5ec203"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/analyze.py",
+      "kind": "design",
+      "bytes": 120989,
+      "sha256": "408b281217145cd09fe622bdfb9ea66835416caef9679dbd71f7098d2b7e9866"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/fetch_inputs.py",
+      "kind": "design",
+      "bytes": 7814,
+      "sha256": "6613b2f8b8332ab55bebec532f6f88e6fa414f8dad9eb886451d6acf7f89a9b6"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/inputs/Q00511.fasta",
+      "kind": "design",
+      "bytes": 385,
+      "sha256": "fd006ac91dc08f796bd2032ee975677c16f6e8e7d3d0762ba1f2b295183b4274"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/inputs/Q00511.json",
+      "kind": "design",
+      "bytes": 77115,
+      "sha256": "8e7613dbef42bdd34a522806e1fcbc9c0d984235a92d2dc7a5da5759052812f0"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/inputs/design-rules.json",
+      "kind": "design",
+      "bytes": 7421,
+      "sha256": "63a8cba4b084172aad18953654f6f559718e8c74a32d2828a5fbecd6059ac7a0"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/inputs/provenance.md",
+      "kind": "design",
+      "bytes": 14088,
+      "sha256": "cea799250e54e41aff111c774707af314df8403a11f5e1de783664e4b831126e"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/inputs/source-manifest.json",
+      "kind": "design",
+      "bytes": 4724,
+      "sha256": "54a2384e86b32c047dfe07f7c1b3e92269a35c2b82c01126bfe37388e13b9fda"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/inputs/uniref50_uox_2026_04.fasta",
+      "kind": "design",
+      "bytes": 70691,
+      "sha256": "6d77d825b7cad451b171d019d1865b445a8ee8b685a545cb54ee8d4c40c65c88"
+    },
+    {
+      "path": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/requirements.lock.txt",
+      "kind": "design",
+      "bytes": 511,
+      "sha256": "924b8e2a3718335f02e81391ffe9c7634294179d992a5df357f28e81ce77f26e"
+    }
+  ],
+  "prior_output_baseline": [],
+  "manifest_sha256": "e2015d0cabdb7044fe89c5a52076ad6970d0555a5cbb834a409ddb8f615d216e"
+}

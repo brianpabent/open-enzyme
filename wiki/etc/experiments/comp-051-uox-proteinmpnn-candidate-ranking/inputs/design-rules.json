@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "experiment_id": "comp-051",
+  "runtime": {
+    "required_python_major_minor": [3, 13],
+    "required_packages": {
+      "torch": "2.12.0",
+      "numpy": "2.4.6",
+      "biotite": "1.6.0",
+      "pyfamsa": "0.7.0"
+    },
+    "device": "cpu",
+    "torch_num_threads": 1,
+    "deterministic_algorithms": true,
+    "hash_chunk_bytes": 1048576,
+    "download_timeout_seconds": 60,
+    "download_user_agent": "OpenEnzyme-COMP051/1.0"
+  },
+  "target_identity": {
+    "uniprot_accession": "Q00511",
+    "precursor_length": 302,
+    "initiator_met_uniprot_pos": 1,
+    "mature_length": 301,
+    "uniprot_minus_pdb_offset": 1,
+    "pdb_chains": ["A", "B", "C", "D"],
+    "pdb_model": 1,
+    "common_resolved_pdb_span": [1, 295],
+    "unresolved_cterm_pdb_span": [296, 301],
+    "unresolved_cterm_wt_sequence": "SLKSKL",
+    "pts1_pdb_span": [299, 301],
+    "pts1_sequence": "SKL",
+    "sac1_kept_atom_names": ["N", "CA", "C", "O", "CB", "OG"],
+    "allowed_altlocs": [" ", "A"],
+    "required_backbone_atoms": ["N", "CA", "C", "O"],
+    "expected_cispep_prolines_pdb": [75, 284],
+    "residue_137_guard": {
+      "pdb_pos": 137,
+      "uniprot_pos": 138,
+      "expected_aa": "G"
+    },
+    "residue_254_guard": {
+      "pdb_pos": 254,
+      "uniprot_pos": 255,
+      "expected_aa": "N"
+    }
+  },
+  "holo_superposition": {
+    "holo_pdb_models": [1, 2, 3, 4],
+    "active_site_ligand_resnames": ["URC", "CYN"],
+    "expected_total_ligand_heavy_atoms": 56,
+    "structural_cation_resname": "NA",
+    "expected_3bjp_na_ion_count": 4,
+    "required_na_sidechain_ligand_pdb_pos": 136,
+    "max_na_coordination_dist_angstrom": 3.0,
+    "expected_3bjp_site_ac1_pdb_positions": [88, 91, 92, 94, 136],
+    "na_shell_audit_cutoff_angstrom": 4.5,
+    "expected_3bjp_site_ac3_pdb_positions": [1, 294, 295],
+    "required_sac1_partner_and_splice_pdb_pos": 295,
+    "max_sac1_cap_contact_dist_angstrom": 4.0,
+    "max_allowed_tetramer_ca_rmsd_angstrom": 1.0
+  },
+  "mandatory_protected_residues": [
+    {"pdb_pos": 1,   "uniprot_pos": 2,   "expected_aa": "S", "role": "mature_n_terminus_acetylserine"},
+    {"pdb_pos": 10,  "uniprot_pos": 11,  "expected_aa": "K", "role": "active_site_charge_relay"},
+    {"pdb_pos": 35,  "uniprot_pos": 36,  "expected_aa": "C", "role": "native_cysteine"},
+    {"pdb_pos": 57,  "uniprot_pos": 58,  "expected_aa": "T", "role": "active_site_charge_relay_and_binding"},
+    {"pdb_pos": 58,  "uniprot_pos": 59,  "expected_aa": "D", "role": "active_site_binding"},
+    {"pdb_pos": 75,  "uniprot_pos": 76,  "expected_aa": "P", "role": "crystallographic_cis_proline_Thr74_Pro75"},
+    {"pdb_pos": 103, "uniprot_pos": 104, "expected_aa": "C", "role": "native_cysteine"},
+    {"pdb_pos": 136, "uniprot_pos": 137, "expected_aa": "E", "role": "crystallographic_sodium_ligand_Glu136"},
+    {"pdb_pos": 159, "uniprot_pos": 160, "expected_aa": "F", "role": "active_site_purine_stacking"},
+    {"pdb_pos": 176, "uniprot_pos": 177, "expected_aa": "R", "role": "active_site_substrate_tweezers"},
+    {"pdb_pos": 227, "uniprot_pos": 228, "expected_aa": "V", "role": "active_site_peroxo_pocket"},
+    {"pdb_pos": 228, "uniprot_pos": 229, "expected_aa": "Q", "role": "active_site_substrate_tweezers"},
+    {"pdb_pos": 254, "uniprot_pos": 255, "expected_aa": "N", "role": "active_site_peroxo_hbond"},
+    {"pdb_pos": 256, "uniprot_pos": 257, "expected_aa": "H", "role": "active_site_charge_relay"},
+    {"pdb_pos": 284, "uniprot_pos": 285, "expected_aa": "P", "role": "crystallographic_cis_proline_Asp283_Pro284"},
+    {"pdb_pos": 290, "uniprot_pos": 291, "expected_aa": "C", "role": "native_cysteine_dimer_interface"},
+    {"pdb_pos": 295, "uniprot_pos": 296, "expected_aa": "S", "role": "stripped_acetyl_partner_SITE_AC3_and_cterm_splice_junction"}
+  ],
+  "conservation_alignment": {
+    "query_cluster_id": "UniRef50_Q00511",
+    "pairwise_gap_penalty": [-11, -1],
+    "min_local_alignment_score": 120,
+    "min_paired_query_coverage": 0.80,
+    "min_paired_sequence_identity": 0.25,
+    "max_query_start_uniprot_pos": 25,
+    "min_query_end_uniprot_pos": 285,
+    "trim_homologs_to_aligned_span": true,
+    "msa_engine": "pyfamsa",
+    "famsa_guide_tree": "upgma",
+    "famsa_refine": true,
+    "famsa_n_refinements": 200,
+    "famsa_threads": 1,
+    "min_median_resolved_nongap_fraction": 0.85,
+    "anchor_register_checks": {
+      "min_anchor_nongap_fraction": 0.85,
+      "min_conserved_anchor_wt_freq": 0.70,
+      "anchors_pdb_mature": [
+        {"pdb_pos": 10,  "expected_aa": "K", "require_conserved_wt": true},
+        {"pdb_pos": 57,  "expected_aa": "T", "require_conserved_wt": true},
+        {"pdb_pos": 106, "expected_aa": "W", "require_conserved_wt": true},
+        {"pdb_pos": 108, "expected_aa": "R", "require_conserved_wt": true},
+        {"pdb_pos": 113, "expected_aa": "G", "require_conserved_wt": true},
+        {"pdb_pos": 149, "expected_aa": "L", "require_conserved_wt": true},
+        {"pdb_pos": 159, "expected_aa": "F", "require_conserved_wt": true},
+        {"pdb_pos": 176, "expected_aa": "R", "require_conserved_wt": true},
+        {"pdb_pos": 228, "expected_aa": "Q", "require_conserved_wt": true},
+        {"pdb_pos": 254, "expected_aa": "N", "require_conserved_wt": true},
+        {"pdb_pos": 256, "expected_aa": "H", "require_conserved_wt": true},
+        {"pdb_pos": 284, "expected_aa": "P", "require_conserved_wt": true}
+      ]
+    }
+  },
+  "proteinmpnn_sampling_and_scoring": {
+    "model_name": "v_48_020",
+    "ca_only": false,
+    "use_soluble_model": false,
+    "backbone_noise": 0.0,
+    "omit_aas": "CX",
+    "temperatures": [0.1, 0.2, 0.3],
+    "samples_per_temperature": 16,
+    "base_seed": 20260724,
+    "scoring_order_replicates": 10,
+    "training_cutoff_date": "2021-08-02",
+    "training_max_resolution_angstrom": 3.5
+  },
+  "constraint_tiers": [
+    {
+      "tier_id": "T1_18A_cons30_iface45",
+      "pocket_heavy_cutoff_angstrom": 18.0,
+      "conservation_cutoff": 0.30,
+      "lock_intersubunit_interface": true,
+      "interface_heavy_cutoff_angstrom": 4.5,
+      "nominate_to_primary_panel": true,
+      "role": "strict_interface_locked"
+    },
+    {
+      "tier_id": "T2_18A_cons30_tied",
+      "pocket_heavy_cutoff_angstrom": 18.0,
+      "conservation_cutoff": 0.30,
+      "lock_intersubunit_interface": false,
+      "interface_heavy_cutoff_angstrom": 4.5,
+      "nominate_to_primary_panel": true,
+      "role": "krasnow_18A_cons30"
+    },
+    {
+      "tier_id": "T3_18A_cons60_tied",
+      "pocket_heavy_cutoff_angstrom": 18.0,
+      "conservation_cutoff": 0.60,
+      "lock_intersubunit_interface": false,
+      "interface_heavy_cutoff_angstrom": 4.5,
+      "nominate_to_primary_panel": true,
+      "role": "krasnow_18A_cons60"
+    },
+    {
+      "tier_id": "T4_14A_cons60_tied",
+      "pocket_heavy_cutoff_angstrom": 14.0,
+      "conservation_cutoff": 0.60,
+      "lock_intersubunit_interface": false,
+      "interface_heavy_cutoff_angstrom": 4.5,
+      "nominate_to_primary_panel": false,
+      "role": "permissive_sensitivity_14A_cons60"
+    }
+  ],
+  "selection_and_sensitivity": {
+    "primary_min_mutations": 1,
+    "primary_max_mutations": 60,
+    "sensitivity_max_mutations": [30, 60, 295],
+    "primary_min_cluster_hamming": 6,
+    "sensitivity_min_cluster_hamming": [4, 6, 10],
+    "shortlist_per_tier": 3,
+    "require_negative_delta_designed_nll_vs_wt": true,
+    "shuffled_negative_control_min_delta_nll_above_wt": 0.50
+  }
+}

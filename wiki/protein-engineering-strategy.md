@@ -27,6 +27,20 @@ Use wild type as the anchor and retain single-change controls for every combinat
 
 The second-disulfide partner is not fixed by this page. `S119C/C220C` may remain a candidate only after residue numbering, biological-assembly geometry, and primary-source provenance are verified. Do not use `OPT-1` as shorthand for a validated S119C/C220C product.
 
+An optional whole-sequence inverse-folding hypothesis panel from [COMP-051](./uox-proteinmpnn-candidate-ranking-computational.md) (`9` homotetramer-symmetric *A. flavus* `Q00511` variants across `T1..T3` with `35–53` mutations, `82.4%–88.4%` mature identity, `18.0 Å` active-site and full `Na+`-shell protection, and zero added cysteines) may be screened alongside wild-type `Q00511` under the same matched baseline characterization and sequential challenge gates. Because these multi-mutation sequences are not single-mutant-decomposable like `SB-1`, `BAL-1`, and `OPT-1`, evaluate them strictly as unvalidated whole-sequence hypotheses against matched wild-type `Q00511` rather than attributing effects to individual substitutions.
+
+### Research conjecture — Fixed-backbone sequence redesign may shift UOX mutational robustness
+
+> **Research conjecture — Fixed-backbone sequence redesign may shift UOX mutational robustness**{ .research-conjecture-label }
+>
+> **Grounded premises:** Fixed-backbone `ProteinMPNN` redesign with active-site (`18 Å`) and `UniRef50` plurality conservation locks produced soluble, active starting variants for monomeric BoNT zinc metalloproteases (`22/74 = 30%` in BoNT/E simultaneously retained wild-type cleavage rate and increased soluble *E. coli* yield) that expanded downstream directed-evolution outcomes (Krasnow et al., *Nature* 2026, [PMID:42486980](https://pubmed.ncbi.nlm.nih.gov/42486980/), **In Vitro**). [COMP-051](./uox-proteinmpnn-candidate-ranking-computational.md) generated `9` homotetramer-symmetric `Q00511` sequence hypotheses (`35–53` mutations) preserving active-site, *cis*-proline, cysteine, and `Na+`-shell constraints (**Mechanistic Extrapolation**; fixed-backbone computational output, biological verdict `NOT_EVALUATED`).
+>
+> **Novel leap:** Whether `ProteinMPNN`-redesigned backbones improve soluble homotetramer expression, baseline catalysis, or tolerance to subsequent protease-resistance mutations in obligate homotetrameric cofactor-free UOX is not directly tested and remains unvalidated.
+>
+> **Why it matters:** If any redesigned `Q00511` backbone retains homotetrameric catalysis while tolerating larger stabilizing or protease-shielding mutation loads than wild type, downstream variant screens could access otherwise inaccessible active sequences.
+>
+> **Discriminating observation:** Express `COMP-051` candidates alongside matched wild-type `Q00511`, measure soluble homotetramer yield (SEC-MALS/native-PAGE), `kcat`/`Km`, and `H2O2` stoichiometry, and compare active retention under sequential protease challenge.
+
 ## Pre-synthesis checks
 
 1. Confirm the exact parent sequence, accession, construct boundaries, residue numbering, and biological oligomer.

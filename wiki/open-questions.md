@@ -64,6 +64,7 @@ Research Conjectures live on the page that owns their mechanism. This page may c
 - **Could bempedoic acid expose an OAT2-sensitive renal urate-secretion phenotype?** See the controlled human perturbation, substrate-specific in-vitro premise, and knockout/rescue test in [gout pathophysiology](./gout-pathophysiology.md#research-conjecture-bempedoic-acid-oat2-urate-secretion).
 - **Could renal water handling expose a compartment-specific urate phenotype?** See the controlled tolvaptan perturbation, collecting-duct GLUT9b/ABCG2 mechanism, and paired-data test in [gout pathophysiology](./gout-pathophysiology.md#research-conjecture-renal-water-urate-coupling).
 - **Could aromatase inhibition reveal a hormone-sensitive urate phenotype?** See the human hormone-perturbation premise, absent direct urate endpoint, and prospective measurement test in the [androgen–urate axis](./androgen-urate-axis.md#research-conjecture-aromatase-inhibition-may-reveal-a-hormone-sensitive-urate-phenotype).
+- **Could fixed-backbone `ProteinMPNN` redesign shift mutational robustness or soluble homotetramer tolerance in *A. flavus* UOX?** See the monomeric-protease precedent, untested homotetrameric UOX leap, and matched expression/challenge test in [protein-engineering-strategy.md](./protein-engineering-strategy.md#research-conjecture--fixed-backbone-sequence-redesign-may-shift-uox-mutational-robustness).
 
 ---
 
