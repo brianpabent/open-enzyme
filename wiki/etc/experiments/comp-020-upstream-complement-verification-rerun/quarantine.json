@@ -5,7 +5,7 @@
   "runnable": false,
   "owner": "brian",
   "entered_on": "2026-07-27",
-  "expires_on": "2026-10-27",
+  "expires_on": "2027-03-11",
   "decision_status": "repair_in_progress",
   "reason": "Legacy manual literature scan was represented as a computational experiment; its heterogeneous assays, units, source tiers, and non-executable decision function cannot support the stated quantitative verdict.",
   "blocked_scope": [
