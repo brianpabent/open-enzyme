@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -7487,7 +7487,7 @@ selection without becoming medical advice.</p>
 </tbody>
 </table>
 <p><strong>Deployment decisions captured:</strong>
-- <strong>A1 (CPU-mode local install)</strong> — done 2026-05-15. ProteinMPNN is slow on CPU but usable for future gated sequence-diversity work. COMP-034's substitute-sampler and later ProteinMPNN runs are retired because their biological target was unverified; tool availability does not rescue that design contract.
+- <strong>A1 (CPU-mode local install)</strong> — done 2026-05-15. ProteinMPNN is slow on CPU but usable for future gated sequence-diversity work. COMP-034's substitute-sampler and later ProteinMPNN runs are retired because their biological target was unverified; tool availability does not rescue that design contract. <a href="../../uox-proteinmpnn-candidate-ranking-computational/">COMP-051</a> runs pinned offline CPU <code>ProteinMPNN</code> (<code>v_48_020</code>, <code>dauparas/ProteinMPNN</code> <code>8907e667...</code>) paired with <code>pyfamsa==0.7.0</code> conservation constraints on <code>1R56</code> <em>A. flavus</em> <code>Q00511</code> (<code>9</code> unvalidated hypotheses); per BioDesignBench's shallow-evaluation boundary, its single-model NLLs are neither orthogonal structure-prediction nor <code>ΔΔG</code> validation.
 - <strong>A2 (Modal cloud GPU)</strong> — not pursued. Fallback option if RFdiffusion becomes load-bearing before A4 lands.
 - <strong>A4 (Apple Silicon MPS port)</strong> — backlogged. YaoYinYing's fork has a working MPS branch (~13 min/design vs. ~30–60s on NVIDIA); SE3-Transformer NVTX/DGL surgery + Mac-native build.
 - <strong>A5 (PyRosetta unblock)</strong> — done 2026-05-29. The 2026-04-01 UW export-control hold on academic PyRosetta licensing was resolved by UW CoMotion's academic-license update (K. Brede notice). <code>pyrosetta 2026.3</code> (cp313, macOS arm64, 1.53 GB wheel) installed credential-free from the RosettaCommons west mirror; <code>import pyrosetta</code> + end-to-end <code>rosetta_score</code> (ref2015) through <code>PyRosettaRunner</code> both verified. The four <code>rosetta_*</code> physics-scoring tools can support a future, newly gated variant COMP; neither retired COMP-002 nor exploratory COMP-034 supplies an authorized ΔΔG-to-process-performance conclusion. Commercial-license caveat noted in the tool table.</p>
@@ -7627,10 +7627,10 @@ selection without becoming medical advice.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.indexes", "navigation.instant", "toc.integrate", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.indexes", "navigation.instant", "toc.integrate", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -4165,6 +4165,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#comp-051-a-flavus-uox-proteinmpnn-candidate-ranking-2026-11-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        comp-051 — A. flavus UOX ProteinMPNN Candidate Ranking (2026-11-22)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#comp-050-luminal-uox-conditional-capacity-measurement-identifiability-2026-07-28" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6081,6 +6092,12 @@
 <p><strong>Relationship to wet-lab experiments:</strong> Computational analyses inform priors; they shift confidence before a wet-lab experiment runs, and help interpret results after. They do not replace wet-lab validation.</p>
 <hr />
 <h2 id="analyses">Analyses<a class="headerlink" href="#analyses" title="Permanent link">&para;</a></h2>
+<h3 id="comp-051-a-flavus-uox-proteinmpnn-candidate-ranking-2026-11-22">comp-051 — <em>A. flavus</em> UOX ProteinMPNN Candidate Ranking (2026-11-22)<a class="headerlink" href="#comp-051-a-flavus-uox-proteinmpnn-candidate-ranking-2026-11-22" title="Permanent link">&para;</a></h3>
+<p><strong>Question:</strong> Among homotetramer-symmetric variants sampled by pinned full-backbone <code>ProteinMPNN</code> (<code>v_48_020</code>) on normalized <code>1R56</code> <em>A. flavus</em> UOX (<code>Q00511</code>) across three primary <code>18.0 Å</code> active-site constraint tiers (<code>T1..T3</code>) plus one non-nominating <code>14.0 Å</code> sensitivity arm (<code>T4</code>), which candidates minimize paired-order designed-position negative log-likelihood (<code>NLL</code>) while satisfying protected-position, chain-symmetry, cysteine-exclusion, <em>cis</em>-proline, structural-<code>Na+</code>, stripped-<em>N</em>-acetyl/<code>295|296</code>-splice, mutation-burden, and diversity constraints?</p>
+<p><strong>Verdict:</strong> <strong><code>CANDIDATE_RANKING_COMPLETED</code> · <code>CANDIDATE_PANEL_NOMINATED</code>; biological verdict <code>NOT_EVALUATED</code>.</strong> Nominates <code>9</code> cross-tier unique, sequence-diversified <code>301-aa</code> <strong>unvalidated computational hypotheses</strong> (<code>3</code> per primary tier <code>T1..T3</code>; <code>35–53</code> mutations, <code>82.4%–88.4%</code> mature identity, pairwise Hamming <code>11–40</code>, each beating WT in <code>10/10</code> paired tied decoding orders with <code>ΔNLL = -0.5238</code> to <code>-0.4205</code>; <code>9/9</code> validator checks and all 4 shuffled negative controls <code>PASSED</code>; tied-vs-untied Spearman <code>ρ = 0.982–0.993</code>). <code>max_mutations = 30</code> rejects <code>48/48</code> (<code>0/48</code> eligible) in all tiers, and non-nominating <code>T4</code> (<code>14.0 Å</code>) samples <code>62–85</code> mutations (<code>0/48</code> <code>&lt;= 60</code>). Single-model NLL on a pre-<code>2021-08-02</code> <code>pdb_2021aug02</code>-eligible backbone (<code>1R56</code>) without orthogonal <code>AlphaFold2</code>/<code>ESMFold</code>/<code>ΔΔG</code> filtering; does not establish stability, folding, assembly, activity, peroxide safety, or protease resistance.</p>
+<p><strong>Informs:</strong> <a href="../protein-engineering-strategy/">protein-engineering-strategy.md</a> · <a href="../uricase-variant-selection/">uricase-variant-selection.md</a> · <a href="../validation-experiments/#133-physiological-uox-topology--oxygen--peroxide-factorial">validation §1.33</a></p>
+<p><strong>Detail:</strong> <a href="../uox-proteinmpnn-candidate-ranking-computational/">interpretive</a> · <a href="./etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking/">experiment folder</a></p>
+<hr />
 <h3 id="comp-050-luminal-uox-conditional-capacity-measurement-identifiability-2026-07-28">comp-050 — Luminal UOX Conditional Capacity + Measurement Identifiability (2026-07-28)<a class="headerlink" href="#comp-050-luminal-uox-conditional-capacity-measurement-identifiability-2026-07-28" title="Permanent link">&para;</a></h3>
 <p><strong>Question:</strong> Which UOX capacity statements are conditionally valid, and which measurement combinations can structurally identify local UOX removal, close the local urate ledger, or attribute removal to systemic-origin urate?</p>
 <p><strong>Verdict:</strong> <strong><code>METHOD_MAP_DERIVED</code>; biological regime <code>NOT_EVALUATED</code>.</strong> The exact rational model derives an inflow-normalized conditional capacity identity and demonstrates that the same luminal-urate concentration trajectory can conceal different UOX-removal fluxes. It does not estimate a human regime, dose, production target, serum effect, topology, chassis, efficacy, assay performance, or safety.</p>
@@ -6712,10 +6729,10 @@ the comparison method.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.indexes", "navigation.instant", "toc.integrate", "search.highlight", "search.share", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.indexes", "navigation.instant", "toc.integrate", "search.highlight", "search.share", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

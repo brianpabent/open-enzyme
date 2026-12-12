@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "frozen_on": "2026-11-21",
+  "committed_inputs": [
+    {
+      "id": "uniprot_q00511_fasta",
+      "role": "verbatim wild-type precursor sequence (302 aa; mature 2..302 = PDB 1..301)",
+      "relative_path": "inputs/Q00511.fasta",
+      "bytes": 385,
+      "sha256": "fd006ac91dc08f796bd2032ee975677c16f6e8e7d3d0762ba1f2b295183b4274",
+      "accession": "Q00511",
+      "sequence_version": 3,
+      "uniprot_release": "2026_04",
+      "source_url": "https://rest.uniprot.org/uniprotkb/Q00511.fasta",
+      "pmid": "1339455",
+      "primary_publication": "Legoux et al., J Biol Chem 1992;267(12):8565-8570, PMID:1339455"
+    },
+    {
+      "id": "uniprot_q00511_json",
+      "role": "verbatim UniProtKB JSON record (active site, binding site, initiator Met, N-acetylserine, PTS1 motif, literature and PDB cross-references)",
+      "relative_path": "inputs/Q00511.json",
+      "bytes": 77115,
+      "sha256": "8e7613dbef42bdd34a522806e1fcbc9c0d984235a92d2dc7a5da5759052812f0",
+      "accession": "Q00511",
+      "entry_version": 149,
+      "sequence_version": 3,
+      "uniprot_release": "2026_04",
+      "source_url": "https://rest.uniprot.org/uniprotkb/Q00511.json"
+    },
+    {
+      "id": "uniref50_uox_snapshot",
+      "role": "verbatim 50%-identity canonical single-domain uricase homolog cluster representatives for plurality conservation constraints",
+      "relative_path": "inputs/uniref50_uox_2026_04.fasta",
+      "bytes": 70691,
+      "sha256": "6d77d825b7cad451b171d019d1865b445a8ee8b685a545cb54ee8d4c40c65c88",
+      "uniprot_release": "2026_04",
+      "release_date": "2026-11-04",
+      "query": "(identity:0.5) AND (name:\"urate oxidase\" OR name:\"uricase\") AND (length:[270 TO 340])",
+      "source_url": "https://rest.uniprot.org/uniref/search?query=%28identity%3A0.5%29+AND+%28name%3A%22urate+oxidase%22+OR+name%3A%22uricase%22%29+AND+%28length%3A%5B270+TO+340%5D%29&format=fasta&size=500",
+      "raw_cluster_count": 178
+    }
+  ],
+  "external_sources": [
+    {
+      "id": "rcsb_1r56_bio1",
+      "role": "apo biological homotetramer target backbone (MODEL 1, chains A-D)",
+      "pdb_id": "1R56",
+      "assembly_id": 1,
+      "url": "https://files.rcsb.org/download/1R56.pdb1.gz",
+      "local_name": "1R56.pdb1.gz",
+      "bytes": 200496,
+      "sha256": "55635678c715d1a4e916d2f5667389b17b8b9e2f12a5682e991d513ce82d5468",
+      "resolution_angstrom": 2.30,
+      "pmid": "14993669",
+      "primary_publication": "Retailleau et al., Acta Crystallogr D Biol Crystallogr 2004;60:453-462, DOI:10.1107/S0907444903029718, PMID:14993669"
+    },
+    {
+      "id": "rcsb_3bjp_bio1",
+      "role": "experimental substrate-bound biological homotetramer (Q00511 + uric acid URC + dioxygen/water-subsite cyanide CYN across MODEL 1-4) for active-site distance shells and structural Na+ check",
+      "pdb_id": "3BJP",
+      "assembly_id": 1,
+      "url": "https://files.rcsb.org/download/3BJP.pdb1.gz",
+      "local_name": "3BJP.pdb1.gz",
+      "bytes": 211386,
+      "sha256": "2c5aef9d56c77a3c3248ea4bd66b8ba9e010f22e114c0e5301d3f8a38c63b566",
+      "resolution_angstrom": 1.80,
+      "pmid": "18638417",
+      "primary_publication": "Gabison et al., BMC Struct Biol 2008;8:32, DOI:10.1186/1472-6807-8-32, PMID:18638417"
+    },
+    {
+      "id": "proteinmpnn_code_and_weights",
+      "role": "pinned inverse-folding sequence sampler and negative-log-likelihood scorer",
+      "repository": "https://github.com/dauparas/ProteinMPNN",
+      "commit": "8907e6671bfbfc92303b5f79c4b5e6ce47cdef57",
+      "commit_date": "2023-06-27T18:49:19Z",
+      "url": "https://codeload.github.com/dauparas/ProteinMPNN/tar.gz/8907e6671bfbfc92303b5f79c4b5e6ce47cdef57",
+      "local_name": "ProteinMPNN-8907e6671bfbfc92303b5f79c4b5e6ce47cdef57.tar.gz",
+      "bytes": 88125372,
+      "sha256": "2e11f385074facb06e12496acde80756b34504f0f70bf78714fb07fe9244f398",
+      "extracted_root": "ProteinMPNN-8907e6671bfbfc92303b5f79c4b5e6ce47cdef57",
+      "verified_members": [
+        {
+          "member_path": "protein_mpnn_run.py",
+          "bytes": 29312,
+          "sha256": "61f2c519a7f73fa12da9eb90da97b97ec2f8d5f31d42605639c7600cbd321cbe"
+        },
+        {
+          "member_path": "protein_mpnn_utils.py",
+          "bytes": 63491,
+          "sha256": "74c8f9b7553422a7a0bbd705874844ee103c8926c2c96f154a87e0b824071e1b"
+        },
+        {
+          "member_path": "vanilla_model_weights/v_48_020.pt",
+          "bytes": 6681301,
+          "sha256": "c9cb4a671d79604111231f8dbfc7c590e06f1197453b7a6854ac6661a642f5bd"
+        }
+      ],
+      "pmid": "36108050",
+      "primary_publication": "Dauparas et al., Science 2022;378(6615):49-56, DOI:10.1126/science.add2187, PMID:36108050"
+    }
+  ]
+}
