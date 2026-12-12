@@ -487,6 +487,27 @@
       "timestamp": "2026-07-29T16:14:07Z",
       "cost_usd": null,
       "pending_reason": "changed completed artifact awaits exact push review"
+    },
+    "comp-051": {
+      "comp_dir": "wiki/etc/experiments/comp-051-uox-proteinmpnn-candidate-ranking",
+      "artifact_manifest_sha256": null,
+      "source_commit": "3fd402fbef82b68f5bc730abc7125e054460635d",
+      "review_receipt": null,
+      "comp_verdict": "review_pending_exact_push",
+      "propagation_eligibility": "blocked",
+      "synthesis_eligibility": "blocked",
+      "derived_paths": [
+        "index.md",
+        "wiki/computational-experiments.md",
+        "wiki/etc/bio-ai-tools.md",
+        "wiki/open-questions.md",
+        "wiki/protein-engineering-strategy.md",
+        "wiki/uox-proteinmpnn-candidate-ranking-computational.md",
+        "wiki/uricase-variant-selection.md"
+      ],
+      "timestamp": "2026-12-12T01:35:55Z",
+      "cost_usd": null,
+      "pending_reason": "changed completed artifact awaits exact push review"
     }
   },
   "unresolved_failures": [
