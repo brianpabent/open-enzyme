@@ -13,11 +13,6 @@ on:
         description: 'Optional newline/space-separated current research paths; blank uses propagation cursor'
         required: false
         type: string
-      max_cost_usd:
-        description: 'Emergency runaway cap; normal bounded batches should finish well below it'
-        required: false
-        default: '5.00'
-        type: string
 
 permissions:
   contents: write
@@ -29,10 +24,7 @@ concurrency:
 jobs:
   propagate:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      MAX_COST_USD: ${{ inputs.max_cost_usd || '5.00' }}
-      PROPAGATION_MODEL: deepseek/deepseek-v4-pro
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
@@ -80,28 +72,25 @@ jobs:
             echo "cursor=$cursor"
             echo "coverage=$coverage"
             echo "count=$count"
-            echo 'paths<<EOF'
-            cat /tmp/propagation-paths.txt
-            echo EOF
           } >> "$GITHUB_OUTPUT"
 
-      - name: Propagate current findings
-        id: run
+      - name: Dispatch bounded propagation to Bazaar
         if: steps.select.outputs.count != '0'
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          BAZAAR_CI_TOKEN: ${{ secrets.BAZAAR_CI_TOKEN }}
+          BAZAAR_CHANNEL: ${{ vars.BAZAAR_CHANNEL }}
+          BAZAAR_BASE: ${{ vars.BAZAAR_BASE || 'https://bazaar.chat' }}
+          BAZAAR_PROPAGATE_AGENT: ${{ vars.BAZAAR_PROPAGATE_AGENT }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 scripts/sweep-1-propagate.py \
-            --commit-sha "${{ steps.select.outputs.coverage }}" \
+          python3 scripts/bazaar-dispatch.py propagate \
+            --source-commit "${{ steps.select.outputs.coverage }}" \
             --diff-base "${{ steps.select.outputs.cursor }}" \
-            --trigger-files "${{ steps.select.outputs.paths }}" \
-            --model "$PROPAGATION_MODEL" \
-            --max-iterations 40 --max-cost-usd "$MAX_COST_USD"
+            --trigger-file-list /tmp/propagation-paths.txt \
+            --deferred-file-list /tmp/propagation-deferred.txt
 
-      - name: Verify propagated reader contract
+      - name: Verify and advance propagation coverage for zero-eligible no-op batch
+        if: steps.select.outputs.count == '0' && steps.select.outputs.cursor != steps.select.outputs.coverage
         run: |
           set -euo pipefail
           python3 scripts/check-corpus-hygiene.py \
@@ -111,12 +100,7 @@ jobs:
           python3 scripts/check-links.py --check README.md index.md CLAUDE.md wiki
           python3 scripts/check-privacy.py --check README.md index.md CLAUDE.md wiki
 
-      - name: Advance propagation coverage, including no-op batches
-        run: |
-          set -euo pipefail
           result_commit=$(git rev-parse HEAD)
-          affected="${{ steps.run.outputs.propagated_files }}"
-          affected_csv=$(printf '%s' "$affected" | tr '\n' ',' | sed 's/,$//')
           blocked=$(python3 -c '
           import json
           d=json.load(open("logs/sweep-state.json"))
@@ -132,18 +116,15 @@ jobs:
             --source-commit "${{ steps.select.outputs.coverage }}" \
             --result-commit "$result_commit" \
             --expected-cursor "${{ steps.select.outputs.cursor }}" \
-            --changed-paths "$(paste -sd, /tmp/propagation-paths.txt)" \
-            --affected-paths "$affected_csv" --blocked-paths "$blocked" \
+            --changed-paths "" \
+            --affected-paths "" \
+            --blocked-paths "$blocked" \
             --deferred-paths "$(paste -sd, /tmp/propagation-deferred.txt)" \
-            --cost-usd "${{ steps.run.outputs.cost_usd || '0' }}"
+            --cost-usd 0
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add logs/sweep-state.json
           git commit -m "propagation-state: cover ${{ steps.select.outputs.coverage }} [skip-knowledge-update]"
-
-      - name: Push propagation and state atomically
-        run: |
-          set -euo pipefail
           git pull --rebase origin main
           git push origin HEAD:main

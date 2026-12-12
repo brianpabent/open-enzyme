@@ -16,6 +16,8 @@ on:
     outputs:
       reviewed_count:
         value: ${{ jobs.review.outputs.reviewed_count }}
+      dispatched_count:
+        value: ${{ jobs.review.outputs.dispatched_count }}
       has_blocked:
         value: ${{ jobs.review.outputs.has_blocked }}
   workflow_dispatch:
@@ -23,16 +25,6 @@ on:
       comp:
         description: 'comp-NNN prefix, full COMP directory, comma-separated list, or all'
         required: true
-        type: string
-      max_cost_per_comp_usd:
-        description: 'Explicit per-COMP hard cap'
-        required: false
-        default: '2.50'
-        type: string
-      max_cost_per_push_usd:
-        description: 'Explicit aggregate hard cap'
-        required: false
-        default: '5.00'
         type: string
 
 permissions:
@@ -45,14 +37,11 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 30
     outputs:
       reviewed_count: ${{ steps.result.outputs.reviewed_count }}
+      dispatched_count: ${{ steps.result.outputs.dispatched_count }}
       has_blocked: ${{ steps.result.outputs.has_blocked }}
-    env:
-      COMP_REVIEW_MODEL: openai/gpt-5.5
-      PER_COMP_CAP: ${{ inputs.max_cost_per_comp_usd || '2.50' }}
-      AGGREGATE_CAP: ${{ inputs.max_cost_per_push_usd || '5.00' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -144,126 +133,67 @@ jobs:
             git push origin HEAD:main
           fi
 
-      - name: Complete-review cost preflight
-        id: budget
+      - name: Deterministic artifact preflight
+        id: preflight
         if: steps.classify.outputs.count != '0'
-        run: |
-          set -euo pipefail
-          total=0
-          : > /tmp/comp-preflight.jsonl
-          : > /tmp/comp-review-now.txt
-          : > /tmp/comp-review-deferred.txt
-          while IFS= read -r comp_dir; do
-            [[ -n "$comp_dir" ]] || continue
-            metadata=$(python3 scripts/comp-review.py \
-              --comp-dir "$comp_dir" --commit-sha "${{ inputs.head_sha || github.sha }}" \
-              --prepare-only --max-cost-usd 999)
-            printf '%s\n' "$metadata" >> /tmp/comp-preflight.jsonl
-            cost=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["projected_cost_usd"])' "$metadata")
-            valid=$(python3 -c 'import json,sys; print(str(json.loads(sys.argv[1])["authoring_gates"]["valid"]).lower())' "$metadata")
-            candidate_total=$(python3 -c 'import sys; print(float(sys.argv[1])+float(sys.argv[2]))' "$total" "$cost")
-            if [[ "$valid" != "true" ]]; then
-              echo "$comp_dir: deferred because authoring gates are invalid"
-              printf '%s\n' "$comp_dir" >> /tmp/comp-review-deferred.txt
-            elif python3 -c 'import sys; raise SystemExit(float(sys.argv[1]) <= float(sys.argv[2]))' "$cost" "$PER_COMP_CAP"; then
-              echo "$comp_dir: deferred because projected cost \$$cost exceeds per-COMP cap \$$PER_COMP_CAP"
-              printf '%s\n' "$comp_dir" >> /tmp/comp-review-deferred.txt
-            elif python3 -c 'import sys; raise SystemExit(float(sys.argv[1]) <= float(sys.argv[2]))' "$candidate_total" "$AGGREGATE_CAP"; then
-              echo "$comp_dir: deferred because the aggregate cap would be exceeded"
-              printf '%s\n' "$comp_dir" >> /tmp/comp-review-deferred.txt
-            else
-              printf '%s\n' "$comp_dir" >> /tmp/comp-review-now.txt
-              total="$candidate_total"
-            fi
-          done < /tmp/comp-candidates.txt
-          count=$(grep -c . /tmp/comp-review-now.txt || true)
-          deferred=$(grep -c . /tmp/comp-review-deferred.txt || true)
-          echo "count=$count" >> "$GITHUB_OUTPUT"
-          echo "deferred=$deferred" >> "$GITHUB_OUTPUT"
-          # shellcheck disable=SC2016
-          python3 -c 'import sys; print(f"Projected selected aggregate: ${float(sys.argv[1]):.4f} / ${float(sys.argv[2]):.4f}")' "$total" "$AGGREGATE_CAP"
-
-      - name: Review every selected artifact and update current eligibility
-        if: steps.budget.outputs.count != '0'
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           HEAD_SHA: ${{ inputs.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          : > /tmp/comp-review-results.txt
-          actual_total=0
+          : > /tmp/comp-preflight.jsonl
+          : > /tmp/comp-review-dispatch.txt
+          : > /tmp/comp-review-deferred.txt
           while IFS= read -r comp_dir; do
             [[ -n "$comp_dir" ]] || continue
-            result=$(python3 scripts/comp-review.py \
-              --comp-dir "$comp_dir" --commit-sha "$HEAD_SHA" \
-              --model "$COMP_REVIEW_MODEL" --max-cost-usd "$PER_COMP_CAP")
-            printf '%s\n' "$result" | tee -a /tmp/comp-review-results.txt
-            json_path=$(printf '%s\n' "$result" | sed -n 's/^REVIEW_JSON=//p')
-            receipt_path=$(printf '%s\n' "$result" | sed -n 's/^REVIEW_RECEIPT=//p')
-            python3 - "$json_path" "$receipt_path" <<'PY'
-          import json, subprocess, sys
-          receipt = json.load(open(sys.argv[1]))
-          manifest = json.load(open(receipt_path := receipt["comp_dir"] + "/reviews/push-review.manifest.json"))
-          derived = sorted(item["path"] for item in manifest["files"] if item["kind"] == "proposed_update")
-          subprocess.run([
-              sys.executable, "scripts/sweep-state.py", "record-comp-review",
-              "--comp-id", receipt["comp"],
-              "--comp-dir", receipt["comp_dir"],
-              "--artifact-manifest-sha256", receipt["artifact_manifest_sha256"],
-              "--source-commit", receipt["source_commit"],
-              "--review-receipt", sys.argv[2],
-              "--comp-verdict", receipt["comp_verdict"],
-              "--propagation-eligibility", receipt["propagation_eligibility"],
-              "--synthesis-eligibility", receipt["synthesis_eligibility"],
-              "--derived-paths", ",".join(derived),
-              "--cost-usd", str(receipt["actual_cost_usd"]),
-          ], check=True)
-          PY
-            cost=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["actual_cost_usd"])' "$json_path")
-            actual_total=$(python3 -c 'import sys; print(float(sys.argv[1])+float(sys.argv[2]))' "$actual_total" "$cost")
-            python3 -c 'import sys; raise SystemExit(float(sys.argv[1]) > float(sys.argv[2]))' "$actual_total" "$AGGREGATE_CAP"
-          done < /tmp/comp-review-now.txt
-
-      - name: Commit current receipts and state
-        if: steps.budget.outputs.count != '0'
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          while IFS= read -r comp_dir; do
-            [[ -n "$comp_dir" ]] || continue
-            git add -A "$comp_dir/reviews"
-            queue_path="synthesis/queue/comp-review-$(basename "$comp_dir" | sed -E 's/^comp-([0-9]{3}).*/\1/').md"
-            if [[ -e "$queue_path" ]] || git ls-files --error-unmatch "$queue_path" >/dev/null 2>&1; then
-              git add -A "$queue_path"
+            metadata=$(python3 scripts/comp-review.py preflight \
+              --comp-dir "$comp_dir" --commit-sha "$HEAD_SHA")
+            valid=$(python3 -c 'import json,sys; print(str(json.loads(sys.argv[1])["authoring_gates"]["valid"]).lower())' "$metadata")
+            if [[ "$valid" != "true" ]]; then
+              echo "$comp_dir: deferred because authoring gates are invalid"
+              printf '%s\n' "$comp_dir" >> /tmp/comp-review-deferred.txt
+            else
+              printf '%s\n' "$metadata" >> /tmp/comp-preflight.jsonl
+              printf '%s\n' "$comp_dir" >> /tmp/comp-review-dispatch.txt
             fi
-          done < /tmp/comp-review-now.txt
-          git add logs/sweep-state.json
-          if git diff --cached --quiet; then
-            echo "No receipt changes"
-          else
-            git commit -m "comp-review: replace current exact-artifact receipts [skip-knowledge-update]"
-          fi
+          done < /tmp/comp-candidates.txt
+          count=$(grep -c . /tmp/comp-review-dispatch.txt || true)
+          deferred=$(grep -c . /tmp/comp-review-deferred.txt || true)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "deferred=$deferred" >> "$GITHUB_OUTPUT"
 
-      - name: Push current receipts
-        if: steps.budget.outputs.count != '0'
+      - name: Dispatch exact COMP reviews to Bazaar
+        if: steps.preflight.outputs.count != '0'
+        env:
+          BAZAAR_CI_TOKEN: ${{ secrets.BAZAAR_CI_TOKEN }}
+          BAZAAR_CHANNEL: ${{ vars.BAZAAR_CHANNEL }}
+          BAZAAR_BASE: ${{ vars.BAZAAR_BASE || 'https://bazaar.chat' }}
+          BAZAAR_COMP_REVIEW_AGENT: ${{ vars.BAZAAR_COMP_REVIEW_AGENT }}
+          HEAD_SHA: ${{ inputs.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          if git log origin/main..HEAD --oneline | grep -q .; then
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
+          while IFS= read -r line; do
+            [[ -n "$line" ]] || continue
+            comp_dir=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["comp_dir"])' "$line")
+            comp_id=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["comp"])' "$line")
+            manifest_sha=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["manifest_sha256"])' "$line")
+            gate_status=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["authoring_gates"]["status"])' "$line")
+            python3 scripts/bazaar-dispatch.py comp-review \
+              --comp-dir "$comp_dir" \
+              --comp-id "$comp_id" \
+              --commit-sha "$HEAD_SHA" \
+              --manifest-sha "$manifest_sha" \
+              --authoring-gates-status "$gate_status"
+          done < /tmp/comp-preflight.jsonl
 
       - name: Publish reusable result
         id: result
         run: |
-          count="${{ steps.budget.outputs.count || '0' }}"
-          deferred="${{ steps.budget.outputs.deferred || '0' }}"
+          dispatched="${{ steps.preflight.outputs.count || '0' }}"
+          deferred="${{ steps.preflight.outputs.deferred || '0' }}"
           blocked=false
-          if [[ "$deferred" != "0" ]]; then
-            blocked=true
-          elif [[ "$count" != "0" ]] && grep -Eq '^(PROPAGATION_ELIGIBILITY|SYNTHESIS_ELIGIBILITY)=blocked$' /tmp/comp-review-results.txt; then
+          if [[ "$dispatched" != "0" || "$deferred" != "0" ]]; then
             blocked=true
           fi
-          echo "reviewed_count=$count" >> "$GITHUB_OUTPUT"
+          echo "reviewed_count=0" >> "$GITHUB_OUTPUT"
+          echo "dispatched_count=$dispatched" >> "$GITHUB_OUTPUT"
           echo "has_blocked=$blocked" >> "$GITHUB_OUTPUT"

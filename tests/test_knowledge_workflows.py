@@ -448,56 +448,23 @@ Long review-history material.
 
 
 class WorkflowTriggerTests(unittest.TestCase):
-    def test_propagation_nudges_truncated_no_tool_turn_to_explicit_done(self):
-        responses = iter([
-            {
-                "choices": [{
-                    "finish_reason": "length",
-                    "message": {"content": "Incomplete internal analysis"},
-                }],
-                "usage": {
-                    "prompt_tokens": 100,
-                    "completion_tokens": 4000,
-                    "cost": 0.01,
-                },
-            },
-            {
-                "choices": [{
-                    "finish_reason": "tool_calls",
-                    "message": {
-                        "content": None,
-                        "tool_calls": [{
-                            "id": "done-1",
-                            "function": {
-                                "name": "done",
-                                "arguments": json.dumps({"summary": "No propagation needed."}),
-                            },
-                        }],
-                    },
-                }],
-                "usage": {
-                    "prompt_tokens": 200,
-                    "completion_tokens": 20,
-                    "cost": 0.01,
-                },
-            },
-        ])
-        original = propagation.call_openrouter
-        propagation.call_openrouter = lambda *_args, **_kwargs: next(responses)
-        try:
-            result = propagation.run_agentic_loop(
-                "key",
-                "deepseek/deepseek-v4-pro",
-                "system",
-                "user",
-                max_iterations=3,
-                max_cost_usd=1.50,
-            )
-        finally:
-            propagation.call_openrouter = original
-        self.assertTrue(result["completed"])
-        self.assertEqual(2, result["iterations"])
-        self.assertEqual("No propagation needed.", result["done_summary"])
+    def test_propagation_enforces_readonly_paths_and_nonempty_summary(self):
+        with self.assertRaises(SystemExit) as ctx:
+            propagation.validate_working_tree_changes(["wiki/uricase.md", "scripts/comp-review.py"])
+        self.assertIn("scripts/comp-review.py", str(ctx.exception))
+        self.assertTrue(propagation.is_read_only("wiki/etc/experiments/comp-001/README.md"))
+        self.assertTrue(propagation.is_read_only(".github/workflows/comp-review.yml"))
+        self.assertFalse(propagation.is_read_only("wiki/uricase.md"))
+        with self.assertRaises(SystemExit) as empty_ctx:
+            propagation.main([
+                "finalize",
+                "--source-commit", "HEAD",
+                "--diff-base", "HEAD",
+                "--trigger-files", "wiki/uricase.md",
+                "--summary", "   ",
+                "--model", "bazaar:@fable/claude",
+            ])
+        self.assertIn("summary is required", str(empty_ctx.exception).lower())
 
     def test_full_synthesis_has_no_push_trigger(self):
         text = (ROOT / ".github/workflows/wiki-sweep.yml").read_text()
@@ -511,11 +478,18 @@ class WorkflowTriggerTests(unittest.TestCase):
         self.assertIn("needs: [gate, comp-review]", propagate)
         self.assertIn("uses: ./.github/workflows/wiki-propagate.yml", propagate)
 
-    def test_propagation_cost_limit_is_a_runaway_guardrail(self):
-        workflow = (ROOT / ".github/workflows/wiki-propagate.yml").read_text()
-        self.assertIn("Emergency runaway cap", workflow)
-        self.assertIn("default: '5.00'", workflow)
-        self.assertIn("inputs.max_cost_usd || '5.00'", workflow)
+    def test_phase1_workflows_require_no_llm_api_keys(self):
+        for rel in (
+            ".github/workflows/comp-review.yml",
+            ".github/workflows/wiki-propagate.yml",
+            ".github/workflows/chembl-refresh.yml",
+        ):
+            workflow = (ROOT / rel).read_text()
+            with self.subTest(workflow=rel):
+                self.assertNotIn("OPENROUTER_API_KEY", workflow)
+                self.assertNotIn("ANTHROPIC_API_KEY", workflow)
+                self.assertIn("BAZAAR_CI_TOKEN", workflow)
+                self.assertIn("scripts/bazaar-dispatch.py", workflow)
 
     def test_comp_review_fails_closed_before_model_calls(self):
         workflow = (ROOT / ".github/workflows/comp-review.yml").read_text()
@@ -525,31 +499,25 @@ class WorkflowTriggerTests(unittest.TestCase):
         commit = workflow.index(
             "Commit fail-closed eligibility before any model call"
         )
-        preflight = workflow.index("Complete-review cost preflight")
-        review = workflow.index(
-            "Review every selected artifact and update current eligibility"
-        )
+        preflight = workflow.index("Deterministic artifact preflight")
+        dispatch = workflow.index("Dispatch exact COMP reviews to Bazaar")
         self.assertLess(classify, commit)
         self.assertLess(commit, preflight)
-        self.assertLess(preflight, review)
+        self.assertLess(preflight, dispatch)
         self.assertIn("comp-review-deferred.txt", workflow)
         self.assertIn('git add -A -- "$comp_dir"', workflow[commit:preflight])
 
     def test_local_and_generated_updates_fail_closed_on_reader_contract(self):
         hook = (ROOT / ".githooks/pre-push").read_text()
-        propagation = (ROOT / ".github/workflows/wiki-propagate.yml").read_text()
+        propagation_wf = (ROOT / ".github/workflows/wiki-propagate.yml").read_text()
         propagation_driver = (ROOT / "scripts/sweep-1-propagate.py").read_text()
         integrity = (ROOT / ".github/workflows/corpus-integrity.yml").read_text()
         self.assertIn("check-corpus-hygiene.py", hook)
         self.assertIn("check-lit-scan-receipt.py", hook)
-        self.assertIn("Verify propagated reader contract", propagation)
-        self.assertIn("check-corpus-hygiene.py", propagation)
-        self.assertLess(
-            propagation.index('git config user.name "github-actions[bot]"'),
-            propagation.index("python3 scripts/sweep-1-propagate.py"),
-        )
+        self.assertIn("check-corpus-hygiene.py", propagation_wf)
+        self.assertIn("check-corpus-hygiene.py", propagation_driver)
         self.assertIn(
-            "Propagation model did not call done(); refusing to commit partial",
+            "Propagation summary is required; refusing to commit partial propagation",
             propagation_driver,
         )
         self.assertIn('"wiki/etc/experiments/**"', propagation_driver)

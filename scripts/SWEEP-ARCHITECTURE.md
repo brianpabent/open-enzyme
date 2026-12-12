@@ -65,22 +65,28 @@ Clinical-trial registrations are protocol/status evidence, not efficacy results.
 
 Review planning uses the uncached standard GPT-5.5 rates verified on October 8, 2026: $5/M input and $30/M output ([OpenRouter](https://openrouter.ai/openai/gpt-5.5)). The dollar cap gates projected calls and completed reported usage. Input projection uses characters/4 and excludes schema/message overhead; transport retries after uncertain failures can bill again without cumulative failed-attempt accounting. Strict total-spend enforcement requires complete input costing and per-attempt reservations/receipts, including uncertain retries. Recheck prices and resolve that recovery-spend scope before authorizing a paid recovery. An over-cap original packet remains unreviewed pending a separate recovery decision.
 
-## Push-time propagation
+## Push-time propagation and COMP review (Bazaar Phase 1)
 
-`knowledge-update.yml` calls `comp-review.yml`, then `wiki-propagate.yml`.
+`knowledge-update.yml` calls `comp-review.yml`, then `wiki-propagate.yml`. Both CI workflows hold zero LLM API keys and act as the deterministic, fail-closed control plane (`scripts/bazaar-dispatch.py` posts idempotent `source_kind="automation"` dispatches to subscription-backed Bazaar agents):
 
-Propagation:
+Propagation (`wiki-propagate.yml` + `scripts/sweep-1-propagate.py`):
 
 - receives an explicit eligible path set;
 - uses an explicit semantic-trigger batch cap (currently 10 in
   `wiki-propagate.yml`) and carries every unprocessed eligible path forward in
   compact state;
+- dispatches the bounded batch to a Bazaar agent, which applies surgical edits
+  and finalizes deterministically via `scripts/sweep-1-propagate.py finalize`
+  (enforcing `READ_ONLY_GLOBS` and all reader-contract checks before committing
+  or advancing `logs/sweep-state.json` at `$0` incremental API cost);
+- advances zero-eligible no-op batches directly in CI after verifying the
+  reader contract;
 - ignores regenerable COMP code, binary intermediates, and machine outputs
   when a reviewed README, provenance page, or Markdown summary owns the
   propagatable scientific meaning;
 - links to canonical evidence instead of copying exposition;
 - updates direct dependents, hypotheses, dashboard/nav, and public surfaces as needed;
-- refuses partial work beyond its path or cost cap;
+- refuses partial work beyond its path cap or missing summary;
 - can advance on a verified no-op;
 - never performs novelty synthesis.
 
@@ -90,13 +96,13 @@ retains the deterministic remainder. No path is silently dropped and a
 propagation-generated edit is not fed back into the next batch as a new
 scientific trigger.
 
-A changed completed COMP blocks its derived claims before any model call and remains blocked until the current artifact has an exact push review. Cost overflow defers the COMP rather than reusing a stale receipt. A deterministic quarantine retains the complete artifact and imported repository-local decision libraries, while excluding that COMP from execution, propagation, synthesis, and routine model review. Hash-bound non-runnable tombstones are removed from eligibility and verified deterministically against their retired Git trees; Gate-1-only COMPs do not enter result-bearing push review. The structured review independently states propagation and synthesis eligibility.
+A changed completed COMP blocks its derived claims in `logs/sweep-state.json` before any dispatch (`comp-review.yml`) and remains blocked until the current artifact has an exact push review finalized through `scripts/comp-review.py apply-review`. A deterministic quarantine retains the complete artifact and imported repository-local decision libraries, while excluding that COMP from execution, propagation, synthesis, and routine model review. Hash-bound non-runnable tombstones are removed from eligibility and verified deterministically against their retired Git trees; Gate-1-only COMPs do not enter result-bearing push review. The structured review independently states propagation and synthesis eligibility.
 
 ## Three COMP reviews
 
 1. Authoring pre-run review binds code, inputs, provenance, rules, and planned outputs before result-bearing execution.
 2. Authoring post-run review binds code/input/output plus every proposed interpretation before completion or commit.
-3. Push review independently inspects the exact changed COMP and every referencing wiki/hypothesis surface before propagation or later synthesis.
+3. Push review (`scripts/comp-review.py prepare-packet` + cross-vendor Bazaar reviewer + `scripts/comp-review.py apply-review`) independently inspects the exact changed COMP and every referencing wiki/hypothesis surface before propagation or later synthesis.
 
 The completed authoring lifecycle requires unchanged executable design between the pre-run and post-run snapshots and a current COMP artifact that still matches the post-run snapshot. A non-runnable tombstone may receive a Gate-2-only README correction while its hash-bound invalidation ledger remains unchanged. A legacy artifact that honestly predates Gate 1 may instead carry an exact independent post-run binding. Later canonical-page edits do not retroactively invalidate those historical gates; the current push review binds and audits the evolved pages. The reviews answer different questions and cannot substitute for one another. Current push receipts live under each active completed COMP's `reviews/` directory and replace prior receipts. A stable `synthesis/queue/comp-review-NNN.md` exists only while action is required.
 
@@ -152,6 +158,8 @@ python3 scripts/sweep-state.py read
 python3 scripts/sweep-state.py pending-propagation-paths
 python3 scripts/sweep-state.py pending-synthesis-paths
 python3 scripts/comp-review.py --help
+python3 scripts/sweep-1-propagate.py --help
+python3 scripts/bazaar-dispatch.py --help
 python3 scripts/distributed-synthesis.py --help
 python3 scripts/evidence-radar.py status
 python3 scripts/evidence-radar.py check

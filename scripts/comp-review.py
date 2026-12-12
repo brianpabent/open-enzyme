@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Exact-artifact, cost-bounded push review for one Open Enzyme COMP.
+"""Exact-artifact push-review packetizer and deterministic receipt finalizer.
 
 Every tracked design/input/output file, imported repository-local decision
 library, and current wiki page that names the COMP is assigned to a complete
-shard inventory. Each shard is inspected; the final independent verdict
-separates artifact validity from propagation and synthesis eligibility. One
-current receipt replaces the previous receipt.
+shard inventory. A subscription-backed Bazaar reviewer inspects the exact
+packet and writes the structured review; this script validates the snapshot
+binding, authoring gates, deterministic blocks, and manifest check before
+writing receipts, updating state, committing, or pushing.
 """
 
 from __future__ import annotations
@@ -20,24 +21,14 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 
-DEFAULT_MODEL = "openai/gpt-5.5"
 DEFAULT_PROMPT = Path("scripts/comp-review-prompt.md")
-DEFAULT_MAX_COST_USD = 2.50
-DEFAULT_ESTIMATED_INPUT_USD_PER_M = 5.0
-DEFAULT_ESTIMATED_OUTPUT_USD_PER_M = 20.0
 SHARD_CHARS = 180_000
-MAX_TOOL_RESULT_CHARS = 80_000
-MAX_TOTAL_TOOL_RESULT_CHARS = 240_000
-MAX_TOOL_ITERATIONS = 8
-SHARD_OUTPUT_MAX_TOKENS = 8_000
-FINAL_OUTPUT_MAX_TOKENS = 16_000
 TEXT_SUFFIXES = {
     ".md", ".py", ".json", ".csv", ".tsv", ".txt", ".yaml", ".yml",
     ".fasta", ".fa", ".toml", ".sh", ".r", ".xml", ".html", ".jsonl", ".log",
@@ -282,199 +273,6 @@ def build_shards(
     return shards, binary
 
 
-def estimate_cost(chars: int, output_tokens: int = 4_000, *, input_rate: float, output_rate: float) -> float:
-    return (chars / 4 / 1_000_000 * input_rate) + (output_tokens / 1_000_000 * output_rate)
-
-
-TOOLS = [
-    {
-        "type": "function",
-        "function": {
-            "name": "read_file",
-            "description": "Read a repo-relative text file for a load-bearing follow-up check.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "path": {"type": "string"},
-                    "start_byte": {"type": "integer", "minimum": 0},
-                    "max_bytes": {"type": "integer", "minimum": 1, "maximum": MAX_TOOL_RESULT_CHARS},
-                },
-                "required": ["path"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "grep_repo",
-            "description": "Fixed-string search across current repository text.",
-            "parameters": {
-                "type": "object",
-                "properties": {"query": {"type": "string"}, "scope": {"type": "string"}},
-                "required": ["query"],
-            },
-        },
-    },
-]
-
-
-def execute_tool(name: str, args: dict[str, object]) -> str:
-    try:
-        if name == "read_file":
-            path = safe_path(str(args["path"]))
-            if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
-                return "ERROR: readable text file not found"
-            start = max(0, int(args.get("start_byte") or 0))
-            limit = min(MAX_TOOL_RESULT_CHARS, int(args.get("max_bytes") or MAX_TOOL_RESULT_CHARS))
-            with path.open("rb") as handle:
-                handle.seek(start)
-                chunk = handle.read(limit)
-            return chunk.decode("utf-8", errors="replace")
-        if name == "grep_repo":
-            query = str(args["query"])
-            scope = str(args.get("scope") or "wiki")
-            safe_path(scope)
-            result = run(["rg", "-n", "-F", "--glob", "*.md", "--glob", "*.py", "--", query, scope], check=False)
-            return (result.stdout or "(no matches)")[:MAX_TOOL_RESULT_CHARS]
-        return f"ERROR: unknown tool {name}"
-    except (KeyError, OSError, ValueError) as exc:
-        return f"ERROR: {exc}"
-
-
-def api_key() -> str:
-    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if key:
-        return key
-    env = ROOT / ".env"
-    if env.exists():
-        for line in env.read_text().splitlines():
-            if line.startswith("OPENROUTER_API_KEY="):
-                return line.split("=", 1)[1].strip()
-    raise SystemExit("OPENROUTER_API_KEY is not set")
-
-
-def call_openrouter(key: str, body: dict[str, object]) -> dict[str, object]:
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as handle:
-        json.dump(body, handle)
-        body_path = handle.name
-    try:
-        for attempt, delay in enumerate((0, 10, 30), start=1):
-            if delay:
-                time.sleep(delay)
-            result = subprocess.run(
-                [
-                    "curl", "-sS", "--fail-with-body", "--http1.1",
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    "-H", f"Authorization: Bearer {key}",
-                    "-H", "Content-Type: application/json",
-                    "-H", "HTTP-Referer: https://github.com/brianpabent/open-enzyme",
-                    "-H", "X-Title: Open Enzyme exact COMP review",
-                    "-d", f"@{body_path}", "--max-time", "900",
-                ],
-                cwd=ROOT, text=True, capture_output=True, timeout=920,
-            )
-            if result.returncode == 0:
-                try:
-                    parsed = json.loads(result.stdout)
-                except json.JSONDecodeError:
-                    parsed = {}
-                if parsed.get("choices"):
-                    return parsed
-            if attempt == 3:
-                raise SystemExit(f"OpenRouter failed: {(result.stderr or result.stdout)[:1200]}")
-    finally:
-        os.unlink(body_path)
-    raise AssertionError("unreachable")
-
-
-def review(
-    key: str,
-    model: str,
-    prompt: str,
-    *,
-    tools: bool = True,
-    max_tokens: int = FINAL_OUTPUT_MAX_TOKENS,
-    reasoning_effort: str = "medium",
-    max_cost_usd: float | None = None,
-    stage: str = "review",
-) -> tuple[str, dict[str, float]]:
-    messages: list[dict[str, object]] = [{"role": "user", "content": prompt}]
-    totals = {"input_tokens": 0.0, "output_tokens": 0.0, "tool_calls": 0.0, "cost_usd": 0.0}
-    tool_chars = 0
-    for iteration in range(MAX_TOOL_ITERATIONS + 1):
-        body: dict[str, object] = {
-            "model": model,
-            "messages": messages,
-            "temperature": 0.1,
-            "max_tokens": max_tokens,
-            "reasoning": {"effort": reasoning_effort, "exclude": True},
-        }
-        if tools and iteration < MAX_TOOL_ITERATIONS:
-            body["tools"] = TOOLS
-        response = call_openrouter(key, body)
-        choice = response["choices"][0]
-        message = choice.get("message") or {}
-        usage = response.get("usage") or {}
-        totals["input_tokens"] += float(usage.get("prompt_tokens") or 0)
-        totals["output_tokens"] += float(usage.get("completion_tokens") or 0)
-        totals["cost_usd"] += float(usage.get("cost") or 0)
-        if max_cost_usd is not None and totals["cost_usd"] > max_cost_usd:
-            raise SystemExit(
-                f"{stage} exceeded its remaining ${max_cost_usd:.4f} cost budget; "
-                "partial review rejected"
-            )
-        calls = message.get("tool_calls") or []
-        content = str(message.get("content") or "")
-        if content and not calls:
-            if choice.get("finish_reason") == "length":
-                raise SystemExit(
-                    f"{stage} output reached its {max_tokens}-token ceiling; "
-                    "partial review rejected"
-                )
-            return content.strip(), totals
-        if not calls:
-            raise SystemExit("Reviewer returned neither content nor tool calls")
-        messages.append({"role": "assistant", "content": content, "tool_calls": calls})
-        for call in calls:
-            fn = call.get("function") or {}
-            try:
-                arguments = json.loads(fn.get("arguments") or "{}")
-            except json.JSONDecodeError:
-                result = "ERROR: invalid tool arguments"
-            else:
-                result = execute_tool(str(fn.get("name") or ""), arguments)
-            remaining = MAX_TOTAL_TOOL_RESULT_CHARS - tool_chars
-            result = result[:max(0, remaining)]
-            tool_chars += len(result)
-            messages.append({
-                "role": "tool", "tool_call_id": call.get("id") or "",
-                "name": fn.get("name") or "", "content": result,
-            })
-            totals["tool_calls"] += 1
-    raise SystemExit("Reviewer exhausted tool loop")
-
-
-def shard_prompt(comp_id: str, shard: dict[str, object]) -> str:
-    parts = [
-        f"You are inspection pass {shard['id']} for {comp_id}. Read every supplied character. "
-        "Audit implementation facts, load-bearing quantitative claims, constraints, provenance, "
-        "summary fidelity, conjecture boundaries, and required follow-ups. Do not issue the final "
-        "COMP verdict and do not retell or summarize the source. Return a compact audit ledger with "
-        "exactly two sections: COVERAGE and MATERIAL_FINDINGS. COVERAGE has one INSPECTED_COMPLETE "
-        "line per supplied segment with its exact path/range. MATERIAL_FINDINGS contains only "
-        "distinct decision-relevant findings, each no more than 55 words and anchored to a supplied "
-        "path/range. Consolidate duplicate evidence across segments. Use `none` when no material "
-        "finding exists. Emit at most 60 findings; prioritize anything that could change validity, "
-        "eligibility, a quantitative verdict, a claim boundary, or a required action.\n"
-    ]
-    for segment in shard["segments"]:
-        parts.append(
-            f"\n--- {segment['path']} [{segment['start']}:{segment['end']}] "
-            f"role={segment['role']} sha256={segment['file_sha256']} ---\n{segment['content']}"
-        )
-    return "".join(parts)
-
-
 def parse_final(text: str) -> dict[str, str]:
     fields: dict[str, str] = {}
     for line in text.splitlines()[:20]:
@@ -524,8 +322,17 @@ def write_receipts(
     *, comp_dir: Path, comp_rel: str, comp_id: str, commit_sha: str,
     manifest_sha: str, model: str, final_text: str, fields: dict[str, str],
     authoring_gates: dict[str, object], shards: list[dict[str, object]],
-    binary: list[dict[str, object]], usage: dict[str, float], projected_cost: float,
+    binary: list[dict[str, object]], usage: dict[str, float] | None = None,
+    projected_cost: float = 0.0,
 ) -> tuple[Path, Path, Path | None]:
+    usage_data = {
+        "input_tokens": 0.0,
+        "output_tokens": 0.0,
+        "tool_calls": 0.0,
+        "cost_usd": 0.0,
+    }
+    if usage:
+        usage_data.update(usage)
     reviews = comp_dir / "reviews"
     reviews.mkdir(parents=True, exist_ok=True)
     receipt_json = reviews / "push-review.json"
@@ -540,6 +347,7 @@ def write_receipts(
         }
         for shard in shards
     ]
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     document = {
         "schema_version": 1,
         "comp": comp_id,
@@ -547,7 +355,7 @@ def write_receipts(
         "source_commit": commit_sha,
         "artifact_manifest_sha256": manifest_sha,
         "reviewer_model": model,
-        "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "timestamp": now,
         "comp_verdict": fields["COMP_VERDICT"],
         "propagation_eligibility": fields["PROPAGATION_ELIGIBILITY"],
         "synthesis_eligibility": fields["SYNTHESIS_ELIGIBILITY"],
@@ -556,13 +364,13 @@ def write_receipts(
         "coverage": coverage,
         "unsupported_binary_entries": [{k: v for k, v in item.items() if k != "content"} for item in binary],
         "projected_cost_usd": round(projected_cost, 6),
-        "actual_cost_usd": round(usage["cost_usd"], 6),
-        "input_tokens": int(usage["input_tokens"]),
-        "output_tokens": int(usage["output_tokens"]),
-        "tool_calls": int(usage["tool_calls"]),
+        "actual_cost_usd": round(float(usage_data["cost_usd"]), 6),
+        "input_tokens": int(usage_data["input_tokens"]),
+        "output_tokens": int(usage_data["output_tokens"]),
+        "tool_calls": int(usage_data["tool_calls"]),
         "review_sha256": sha256_bytes(final_text.encode()),
         "lane_adjudication": {
-            "date": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+            "date": now,
             "method": "exact push review",
             "new_artifact_review_performed": True,
             "queue_action_remains_open": fields["ACTION_REQUIRED"] == "yes",
@@ -585,6 +393,7 @@ def write_receipts(
         or fields["SYNTHESIS_ELIGIBILITY"] == "blocked"
     ):
         queue_path = stable_queue_path
+        queue_path.parent.mkdir(parents=True, exist_ok=True)
         queue_path.write_text(
             "---\n"
             "type: comp-review\n"
@@ -602,117 +411,179 @@ def write_receipts(
     return receipt_md, receipt_json, queue_path
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--comp-dir", required=True)
-    parser.add_argument("--commit-sha", default="HEAD")
-    parser.add_argument("--diff-base")  # retained for workflow compatibility
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--prompt-file", default=str(DEFAULT_PROMPT))
-    parser.add_argument("--prepare-only", action="store_true")
-    parser.add_argument("--max-cost-usd", type=float, default=DEFAULT_MAX_COST_USD)
-    parser.add_argument("--estimated-input-usd-per-million", type=float, default=DEFAULT_ESTIMATED_INPUT_USD_PER_M)
-    parser.add_argument("--estimated-output-usd-per-million", type=float, default=DEFAULT_ESTIMATED_OUTPUT_USD_PER_M)
-    args = parser.parse_args()
+def _deterministic_blocks(authoring_gates: dict[str, object], binary: list[dict[str, object]]) -> list[str]:
+    blocks: list[str] = []
+    if not authoring_gates["valid"]:
+        blocks.append("authoring-time gate binding is incomplete or invalid")
+    if binary:
+        blocks.append("one or more binary artifacts lack an inspectable text/rendered representation")
+    return blocks
 
+
+def cmd_preflight(args: argparse.Namespace) -> None:
+    comp_dir, comp_rel, comp_id = resolve_comp(args.comp_dir)
+    commit_sha = run(["git", "rev-parse", args.commit_sha]).stdout.strip()
+    reviews = comp_dir / "reviews"
+    reviews_existed = reviews.exists()
+    reviews.mkdir(parents=True, exist_ok=True)
+    manifest_path = reviews / "push-review.preflight.manifest.json"
+    try:
+        manifest_sha = create_push_manifest(comp_rel, manifest_path)
+        authoring_gates = verify_authoring_gates(comp_dir)
+        shards, binary = build_shards(comp_rel, comp_id, manifest_path)
+    finally:
+        manifest_path.unlink(missing_ok=True)
+        if not reviews_existed:
+            try:
+                reviews.rmdir()
+            except OSError:
+                pass
+    metadata = {
+        "comp": comp_id,
+        "comp_dir": comp_rel,
+        "commit_sha": commit_sha,
+        "manifest_sha256": manifest_sha,
+        "shards": len(shards),
+        "segments": sum(len(s["segments"]) for s in shards),
+        "binary_entries": len(binary),
+        "authoring_gates": authoring_gates,
+    }
+    print(json.dumps(metadata))
+
+
+def cmd_prepare_packet(args: argparse.Namespace) -> None:
     comp_dir, comp_rel, comp_id = resolve_comp(args.comp_dir)
     commit_sha = run(["git", "rev-parse", args.commit_sha]).stdout.strip()
     reviews = comp_dir / "reviews"
     reviews.mkdir(parents=True, exist_ok=True)
-    manifest_path = reviews / (
-        "push-review.preflight.manifest.json" if args.prepare_only
-        else "push-review.manifest.json"
-    )
+    manifest_path = reviews / "push-review.manifest.json"
     manifest_sha = create_push_manifest(comp_rel, manifest_path)
     authoring_gates = verify_authoring_gates(comp_dir)
     shards, binary = build_shards(comp_rel, comp_id, manifest_path)
+    deterministic_blocks = _deterministic_blocks(authoring_gates, binary)
     prompt_template = safe_path(args.prompt_file).read_text()
-    total_chars = sum(int(shard["chars"]) for shard in shards) + len(prompt_template)
-    projected = estimate_cost(
-        total_chars,
-        output_tokens=(
-            len(shards) * SHARD_OUTPUT_MAX_TOKENS
-            + FINAL_OUTPUT_MAX_TOKENS
-        ),
-        input_rate=args.estimated_input_usd_per_million,
-        output_rate=args.estimated_output_usd_per_million,
-    )
-    metadata = {
-        "comp": comp_id, "manifest_sha256": manifest_sha,
-        "shards": len(shards), "segments": sum(len(s["segments"]) for s in shards),
-        "binary_entries": len(binary), "projected_cost_usd": round(projected, 6),
-        "max_cost_usd": args.max_cost_usd, "authoring_gates": authoring_gates,
-    }
-    print(json.dumps(metadata, indent=2), file=sys.stderr)
-    if projected > args.max_cost_usd:
-        raise SystemExit(
-            f"Projected complete-review cost ${projected:.4f} exceeds cap ${args.max_cost_usd:.4f}; "
-            "COMP remains unreviewed"
-        )
-    if args.prepare_only:
-        print(json.dumps(metadata))
-        manifest_path.unlink(missing_ok=True)
-        try:
-            reviews.rmdir()
-        except OSError:
-            pass
-        return
 
-    key = api_key()
-    audits: list[str] = []
-    totals = {"input_tokens": 0.0, "output_tokens": 0.0, "tool_calls": 0.0, "cost_usd": 0.0}
+    work_dir = Path(args.work_dir).resolve()
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    shard_files: list[dict[str, object]] = []
     for shard in shards:
-        audit, usage = review(
-            key,
-            args.model,
-            shard_prompt(comp_id, shard),
-            tools=False,
-            max_tokens=SHARD_OUTPUT_MAX_TOKENS,
-            reasoning_effort="low",
-            max_cost_usd=max(0.0, args.max_cost_usd - totals["cost_usd"]),
-            stage=f"{comp_id} {shard['id']}",
-        )
-        audits.append(f"## {shard['id']} ({shard['coverage_sha256']})\n\n{audit}")
-        for key_name in totals:
-            totals[key_name] += usage[key_name]
-        if totals["cost_usd"] > args.max_cost_usd:
-            raise SystemExit("Provider-reported cost exceeded cap before complete review; no eligibility receipt written")
+        shard_path = work_dir / f"{shard['id']}.md"
+        parts = [
+            f"# {comp_id} — {shard['id']} (coverage_sha256={shard['coverage_sha256']})\n"
+        ]
+        for segment in shard["segments"]:
+            parts.append(
+                f"\n--- {segment['path']} [{segment['start']}:{segment['end']}] "
+                f"role={segment['role']} sha256={segment['file_sha256']} ---\n"
+                f"{segment['content']}"
+            )
+        shard_path.write_text("".join(parts).rstrip() + "\n")
+        shard_files.append({
+            "id": shard["id"],
+            "file": str(shard_path),
+            "coverage_sha256": shard["coverage_sha256"],
+            "chars": shard["chars"],
+            "segments": [
+                {k: v for k, v in seg.items() if k != "content"}
+                for seg in shard["segments"]
+            ],
+        })
 
-    deterministic_blocks = []
-    if not authoring_gates["valid"]:
-        deterministic_blocks.append("authoring-time gate binding is incomplete or invalid")
-    if binary:
-        deterministic_blocks.append("one or more binary artifacts lack an inspectable text/rendered representation")
-    final_prompt = (
-        prompt_template
-        + "\n\nDAEMON REVIEW MODE\n"
-        + f"COMP: {comp_id}\nREVIEWED_SNAPSHOT: {manifest_sha}\nSOURCE_COMMIT: {commit_sha}\n"
-        + f"AUTHORING_GATES: {json.dumps(authoring_gates)}\n"
-        + f"DETERMINISTIC_BLOCKS: {json.dumps(deterministic_blocks)}\n"
-        + "The shard auditors below inspected every text segment in the coverage receipt. "
-          "Consolidate them, perform cross-file checks, and use repository tools only for targeted verification. "
-          "Any deterministic block forces both eligibility fields to blocked.\n\n"
-        + "\n\n".join(audits)
+    packet = {
+        "schema_version": 1,
+        "comp": comp_id,
+        "comp_dir": comp_rel,
+        "source_commit": commit_sha,
+        "manifest_sha256": manifest_sha,
+        "manifest_path": str(manifest_path.relative_to(ROOT)),
+        "authoring_gates": authoring_gates,
+        "deterministic_blocks": deterministic_blocks,
+        "shards": shard_files,
+        "binary_entries": [{k: v for k, v in item.items() if k != "content"} for item in binary],
+    }
+    (work_dir / "packet.json").write_text(json.dumps(packet, indent=2) + "\n")
+
+    shard_listing = "\n".join(f"- `{item['file']}` ({item['chars']} chars)" for item in shard_files) or "- (no text shards)"
+    brief = (
+        prompt_template.rstrip()
+        + "\n\n---\n\n"
+        + "## BAZAAR INDEPENDENT PUSH REVIEW PACKET\n\n"
+        + f"- `COMP`: `{comp_id}`\n"
+        + f"- `COMP_DIR`: `{comp_rel}`\n"
+        + f"- `REVIEWED_SNAPSHOT`: `{manifest_sha}`\n"
+        + f"- `SOURCE_COMMIT`: `{commit_sha}`\n"
+        + f"- `AUTHORING_GATES`: `{json.dumps(authoring_gates)}`\n"
+        + f"- `DETERMINISTIC_BLOCKS`: `{json.dumps(deterministic_blocks)}`\n\n"
+        + "Any non-empty entry in `DETERMINISTIC_BLOCKS` forces both "
+        + "`PROPAGATION_ELIGIBILITY: blocked` and `SYNTHESIS_ELIGIBILITY: blocked`.\n\n"
+        + "### Shards to inspect in full\n\n"
+        + f"{shard_listing}\n\n"
+        + "### Submit review\n\n"
+        + f"Write your complete structured review to `{work_dir / 'final-review.md'}` "
+        + "(beginning with the exact required metadata lines), then finalize with:\n\n"
+        + "```bash\n"
+        + f"python3 scripts/comp-review.py apply-review --comp-dir {comp_rel} "
+        + f"--commit-sha {commit_sha} --review-file {work_dir / 'final-review.md'} "
+        + '--reviewer-model "bazaar:@<handle>/<model>" --commit --push\n'
+        + "```\n"
     )
-    final_text, final_usage = review(
-        key,
-        args.model,
-        final_prompt,
-        tools=True,
-        max_tokens=FINAL_OUTPUT_MAX_TOKENS,
-        reasoning_effort="medium",
-        max_cost_usd=max(0.0, args.max_cost_usd - totals["cost_usd"]),
-        stage=f"{comp_id} final consolidation",
-    )
-    for key_name in totals:
-        totals[key_name] += final_usage[key_name]
-    if totals["cost_usd"] > args.max_cost_usd:
-        raise SystemExit("Provider-reported complete-review cost exceeded cap; no eligibility receipt written")
+    (work_dir / "brief.md").write_text(brief)
+
+    summary = {
+        "comp": comp_id,
+        "comp_dir": comp_rel,
+        "commit_sha": commit_sha,
+        "manifest_sha256": manifest_sha,
+        "work_dir": str(work_dir),
+        "brief": str(work_dir / "brief.md"),
+        "shards": len(shards),
+        "segments": sum(len(s["segments"]) for s in shards),
+        "binary_entries": len(binary),
+        "authoring_gates": authoring_gates,
+        "deterministic_blocks": deterministic_blocks,
+    }
+    print(json.dumps(summary))
+
+
+def _git_status_paths() -> list[str]:
+    result = run(["git", "status", "--porcelain"])
+    paths: list[str] = []
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        raw = line[3:]
+        if " -> " in raw:
+            raw = raw.split(" -> ", 1)[1]
+        paths.append(raw.strip())
+    return paths
+
+
+def cmd_apply_review(args: argparse.Namespace) -> None:
+    comp_dir, comp_rel, comp_id = resolve_comp(args.comp_dir)
+    commit_sha = run(["git", "rev-parse", args.commit_sha]).stdout.strip()
+    review_file = Path(args.review_file).resolve()
+    if not review_file.is_file():
+        raise SystemExit(f"Review file not found: {review_file}")
+    final_text = review_file.read_text()
+
+    reviews = comp_dir / "reviews"
+    reviews.mkdir(parents=True, exist_ok=True)
+    manifest_path = reviews / "push-review.manifest.json"
+    manifest_sha = create_push_manifest(comp_rel, manifest_path)
+    authoring_gates = verify_authoring_gates(comp_dir)
+    shards, binary = build_shards(comp_rel, comp_id, manifest_path)
+    deterministic_blocks = _deterministic_blocks(authoring_gates, binary)
+
     fields = parse_final(final_text)
     if fields["REVIEWED_SNAPSHOT"] != manifest_sha:
-        raise SystemExit("Reviewer did not bind verdict to exact push manifest")
+        raise SystemExit(
+            f"Reviewer did not bind verdict to exact push manifest: "
+            f"{fields['REVIEWED_SNAPSHOT']} != {manifest_sha}"
+        )
     if deterministic_blocks and (
-        fields["PROPAGATION_ELIGIBILITY"] != "blocked" or fields["SYNTHESIS_ELIGIBILITY"] != "blocked"
+        fields["PROPAGATION_ELIGIBILITY"] != "blocked"
+        or fields["SYNTHESIS_ELIGIBILITY"] != "blocked"
     ):
         raise SystemExit("Reviewer attempted to override a deterministic eligibility block")
 
@@ -740,10 +611,63 @@ def main() -> None:
 
     receipt_md, receipt_json, queue = write_receipts(
         comp_dir=comp_dir, comp_rel=comp_rel, comp_id=comp_id,
-        commit_sha=commit_sha, manifest_sha=manifest_sha, model=args.model,
+        commit_sha=commit_sha, manifest_sha=manifest_sha, model=args.reviewer_model,
         final_text=final_text, fields=fields, authoring_gates=authoring_gates,
-        shards=shards, binary=binary, usage=totals, projected_cost=projected,
+        shards=shards, binary=binary,
+        usage={"input_tokens": 0.0, "output_tokens": 0.0, "tool_calls": 0.0, "cost_usd": 0.0},
+        projected_cost=0.0,
     )
+
+    if not args.skip_record_state:
+        manifest_doc = json.loads(manifest_path.read_text())
+        derived = sorted(
+            str(item["path"])
+            for item in manifest_doc.get("files", [])
+            if item.get("kind") == "proposed_update"
+        )
+        run([
+            sys.executable, "scripts/sweep-state.py", "record-comp-review",
+            "--comp-id", comp_id,
+            "--comp-dir", comp_rel,
+            "--artifact-manifest-sha256", manifest_sha,
+            "--source-commit", commit_sha,
+            "--review-receipt", receipt_md.relative_to(ROOT).as_posix(),
+            "--comp-verdict", fields["COMP_VERDICT"],
+            "--propagation-eligibility", fields["PROPAGATION_ELIGIBILITY"],
+            "--synthesis-eligibility", fields["SYNTHESIS_ELIGIBILITY"],
+            "--derived-paths", ",".join(derived),
+            "--cost-usd", "0",
+        ])
+
+    if args.commit:
+        allowed_queue = f"synthesis/queue/comp-review-{comp_id.removeprefix('comp-')}.md"
+        allowed_reviews_prefix = f"{comp_rel}/reviews/"
+        dirty = _git_status_paths()
+        unexpected = [
+            p for p in dirty
+            if p != "logs/sweep-state.json"
+            and p != allowed_queue
+            and not p.startswith(allowed_reviews_prefix)
+        ]
+        if unexpected:
+            raise SystemExit(
+                "Refusing --commit with unrelated working-tree changes: "
+                + ", ".join(unexpected)
+            )
+        run(["git", "add", "-A", str(reviews.relative_to(ROOT))])
+        if Path(ROOT / allowed_queue).exists() or run(["git", "ls-files", "--error-unmatch", allowed_queue], check=False).returncode == 0:
+            run(["git", "add", "-A", allowed_queue])
+        run(["git", "add", "logs/sweep-state.json"])
+        if run(["git", "diff", "--cached", "--quiet"], check=False).returncode != 0:
+            run(["git", "commit", "-m", "comp-review: replace current exact-artifact receipts [skip-knowledge-update]"])
+
+    if args.push:
+        run(["git", "pull", "--rebase", "origin", "main"])
+        run(["git", "push", "origin", "HEAD:main"])
+
+    pending_prop = run([sys.executable, "scripts/sweep-state.py", "pending-propagation-paths"], check=False)
+    pending_count = len([line for line in pending_prop.stdout.splitlines() if line.strip()]) if pending_prop.returncode == 0 else -1
+
     print(f"COMP_ID={comp_id}")
     print(f"MANIFEST_SHA256={manifest_sha}")
     print(f"REVIEW_RECEIPT={receipt_md.relative_to(ROOT)}")
@@ -752,9 +676,57 @@ def main() -> None:
     print(f"PROPAGATION_ELIGIBILITY={fields['PROPAGATION_ELIGIBILITY']}")
     print(f"SYNTHESIS_ELIGIBILITY={fields['SYNTHESIS_ELIGIBILITY']}")
     print(f"ACTION_REQUIRED={fields['ACTION_REQUIRED']}")
-    print(f"ACTUAL_COST_USD={totals['cost_usd']:.6f}")
     if queue:
         print(f"QUEUE_FILE={queue.relative_to(ROOT)}")
+    if pending_count >= 0:
+        print(f"PENDING_PROPAGATION_COUNT={pending_count}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    pre = sub.add_parser("preflight", help="Run deterministic manifest and gate preflight")
+    pre.add_argument("--comp-dir", required=True)
+    pre.add_argument("--commit-sha", default="HEAD")
+
+    prep = sub.add_parser("prepare-packet", help="Write complete shard packet and brief for Bazaar review")
+    prep.add_argument("--comp-dir", required=True)
+    prep.add_argument("--commit-sha", default="HEAD")
+    prep.add_argument("--work-dir", required=True)
+    prep.add_argument("--prompt-file", default=str(DEFAULT_PROMPT))
+
+    app = sub.add_parser("apply-review", help="Validate review, write receipts, update state, and optionally commit/push")
+    app.add_argument("--comp-dir", required=True)
+    app.add_argument("--commit-sha", default="HEAD")
+    app.add_argument("--review-file", required=True)
+    app.add_argument("--reviewer-model", required=True)
+    app.add_argument("--skip-record-state", action="store_true")
+    app.add_argument("--commit", action="store_true")
+    app.add_argument("--push", action="store_true")
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    # Thin compatibility fallback for legacy `--prepare-only` callers.
+    if raw_argv and raw_argv[0].startswith("-") and "--prepare-only" in raw_argv:
+        legacy = argparse.ArgumentParser()
+        legacy.add_argument("--comp-dir", required=True)
+        legacy.add_argument("--commit-sha", default="HEAD")
+        legacy.add_argument("--prepare-only", action="store_true")
+        parsed, _unknown = legacy.parse_known_args(raw_argv)
+        cmd_preflight(parsed)
+        return
+
+    args = build_parser().parse_args(raw_argv)
+    if args.cmd == "preflight":
+        cmd_preflight(args)
+    elif args.cmd == "prepare-packet":
+        cmd_prepare_packet(args)
+    elif args.cmd == "apply-review":
+        cmd_apply_review(args)
 
 
 if __name__ == "__main__":
