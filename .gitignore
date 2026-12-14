@@ -32,3 +32,8 @@ wiki/etc/experiments/comp-014-medicinal-mushroom-compound-mapping/outputs/_npatl
 # does not live in this public repo. Keep it in a separate private location of
 # your choice — see wiki/self-experiment-protocol.md §7 for patterns. If you
 # nest it inside this working tree, add the directory name here.
+
+# Bazaar local participation & state
+.bazaar
+.bazaar/
+.bazaar.md
